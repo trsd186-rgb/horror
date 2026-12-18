@@ -1,24 +1,26 @@
 name: build-from-zip
 on: [push, workflow_dispatch]
-
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: checkout repository
-        uses: actions/checkout@v6
-
-      - name: unzip project
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: 25
+          distribution: microsoft
+      - name: unzip and build
         run: |
           ZIP=$(find . -maxdepth 1 -name "*.zip" | head -1)
-          echo "Using $ZIP"
           mkdir -p project
           unzip -q "$ZIP" -d project
-          GRADLEW=$(find project -name gradlew | head -1)
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> $GITHUB_ENV
-
-      - name: setup jdk
-        uses: actions/setup-java@v5
+          cd "$(dirname "$(find project -name gradlew | head -1)")"
+          chmod +x ./gradlew
+          ./gradlew build
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/libs/*.jar "$GITHUB_WORKSPACE/out/"
+          rm -f "$GITHUB_WORKSPACE"/out/*-sources.jar
+      - uses: actions/upload-artifact@v7
         with:
-          java-version: '25'
-          distribu
+          name: horror-mod
+          path: out/*.jar
